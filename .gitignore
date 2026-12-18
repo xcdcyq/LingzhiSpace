@@ -1,0 +1,7 @@
+node_modules
+dist
+.shots
+*.log
+analysis
+图1.jpeg
+图2.jpg

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="15" fill="#c55d3c"/>
+  <rect x="7" y="7" width="50" height="50" rx="10" fill="none" stroke="#fff3df" stroke-opacity=".65" stroke-width="1.5"/>
+  <text x="32" y="44" text-anchor="middle" font-size="34" font-family="KaiTi,STKaiti,serif" fill="#fff9eb">灵</text>
+</svg>

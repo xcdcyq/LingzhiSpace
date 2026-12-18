@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#d9e8df" />
+    <meta
+      name="description"
+      content="《罗小黑战记》无限 · 灵质空间 — 用 Three.js 程序化建模的可交互立体浮岛。"
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>灵质空间 · 无限｜The Legend of Hei</title>
+    <script type="module" crossorigin src="./assets/index-BfwRK6JN.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CAO1oAfv.css">
+  </head>
+  <body>
+    <div id="app" class="app is-loading" data-phase="morning">
+      <div id="scene-wrap" class="scene-wrap">
+        <canvas
+          id="world"
+          aria-label="三维灵质空间：悬浮在云海上的青苔岛屿，上有古木、听松阁、落星瀑与长明灯。"
+        ></canvas>
+      </div>
+
+      <div class="sky-wash" aria-hidden="true"></div>
+      <div class="grain" aria-hidden="true"></div>
+      <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="栖灵屿首页">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none">
+              <path d="M18 4.8C11.7 10 8 14.2 8 19.8c0 5.2 4.1 9.4 10 11.4 5.9-2 10-6.2 10-11.4C28 14.2 24.3 10 18 4.8Z" stroke="currentColor" stroke-width="1.3"/>
+              <path d="M18 28V12m0 6.8c3.6-1.3 5.8-3.8 6.5-7.3M18 21.6c-3.5-1.1-5.8-3.6-6.7-7" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <strong>栖灵屿</strong>
+            <small>SPIRIT REALM ARCHIVE</small>
+          </span>
+        </a>
+
+        <div class="top-actions glass" role="group" aria-label="场景控制">
+          <button id="tour-btn" class="text-btn is-on" type="button" aria-pressed="true" title="自动慢速环绕 (T)">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16 10a6 6 0 1 1-1.8-4.3M16 3.8v3.5h-3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>自动巡游</span>
+            <kbd>T</kbd>
+          </button>
+          <i class="rule" aria-hidden="true"></i>
+          <button id="sound-btn" class="text-btn" type="button" aria-pressed="false" title="开启山间声景">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 15.5c1.7-3.3 2.1-7.2 2.1-10.5 2 .8 3.6 2.5 4.2 4.7 1.2-2 2.9-3.4 5.6-4.1-.2 4 .5 7 2.1 9.9M5 15.5h10.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>山间声景</span>
+            <span class="sound-waves" aria-hidden="true"><i></i><i></i><i></i></span>
+          </button>
+          <i class="rule" aria-hidden="true"></i>
+          <button id="labels-btn" class="text-btn" type="button" aria-pressed="false" aria-label="显示场景标注" title="显示场景标注 (L)">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M2.3 10s2.8-4.8 7.7-4.8 7.7 4.8 7.7 4.8-2.8 4.8-7.7 4.8S2.3 10 2.3 10Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+              <circle cx="10" cy="10" r="2.35" stroke="currentColor" stroke-width="1.35"/>
+              <path class="eye-slash" d="M3.6 3.7 16.4 16.3" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>
+            </svg>
+            <span>场景标注</span>
+            <kbd>L</kbd>
+          </button>
+        </div>
+      </header>
+
+      <section class="hero" aria-labelledby="hero-title">
+        <p class="hero-kicker">
+          <span class="kicker-line" aria-hidden="true"></span>
+          <span>罗小黑战记 <i>·</i> 无限</span>
+          <em>FAN CONCEPT</em>
+        </p>
+
+        <div class="title-wrap">
+          <h1 id="hero-title" class="hero-title" aria-label="灵质空间">
+            <span class="title-top">灵质</span>
+            <span class="title-bottom">空间<span class="title-dot">。</span></span>
+          </h1>
+          <div class="seal" aria-hidden="true"><span>无</span><span>限</span></div>
+        </div>
+
+        <p class="hero-en"><span>INFINITE'S</span> SPIRIT REALM</p>
+        <p class="hero-copy">
+          一树成荫，一灯长明。<br />
+          <span>心念所至，万物自生。</span>
+        </p>
+
+        <div class="hero-meta" aria-label="场景特征">
+          <span><i>01</i>悬空栖灵屿</span>
+          <span><i>02</i>全程序化建模</span>
+          <span><i>03</i>可游可栖</span>
+        </div>
+      </section>
+
+      <div id="hotspots" class="hotspots" aria-label="场景光点">
+        <button class="hotspot" type="button" data-view="tree" data-anchor="-1.45,11.1,-2.6" aria-label="探幽：栖灵木">
+          <span class="hotspot-dot"><i></i></span>
+          <span class="hotspot-label"><small>01</small><b>栖灵木</b><em>听风</em></span>
+        </button>
+        <button class="hotspot" type="button" data-view="waterfall" data-anchor="-4.06,4.65,-1.5" aria-label="探幽：落星瀑">
+          <span class="hotspot-dot"><i></i></span>
+          <span class="hotspot-label"><small>02</small><b>落星瀑</b><em>听泉</em></span>
+        </button>
+        <button class="hotspot" type="button" data-view="lantern" data-anchor="3.22,3.12,1.25" aria-label="探幽：长明灯">
+          <span class="hotspot-dot"><i></i></span>
+          <span class="hotspot-label"><small>03</small><b>长明灯</b><em>见心</em></span>
+        </button>
+        <button class="hotspot" type="button" data-view="tea" data-anchor="-0.2,4.35,3.4" aria-label="探幽：半山亭">
+          <span class="hotspot-dot"><i></i></span>
+          <span class="hotspot-label"><small>04</small><b>半山亭</b><em>听茶</em></span>
+        </button>
+      </div>
+
+      <aside id="lore-card" class="lore-card" aria-live="polite" aria-hidden="true">
+        <button id="lore-close" class="lore-close" type="button" aria-label="收起手记，回到全景">
+          <span>归全景</span>
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8h9m-3.5-3.5L12.5 8 9 11.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <p class="lore-no"><span id="lore-index">01</span><i>/</i><span id="lore-en">THE LANDMARK</span></p>
+        <h2 id="lore-title">听松阁</h2>
+        <div class="lore-rule" aria-hidden="true"><i></i></div>
+        <p id="lore-desc" class="lore-desc"></p>
+        <p class="lore-foot"><span class="lore-foot-dot"></span>此处可拖动环视，亦可继续点按其余光点</p>
+      </aside>
+
+      <footer class="bottombar">
+        <div class="scene-hint" aria-hidden="true">
+          <span class="mouse"><i></i></span>
+          <span>拖动环视 <b>·</b> 滚轮近观 <b>·</b> 点按光点探幽</span>
+        </div>
+
+        <nav class="view-dock glass" aria-label="镜头取景">
+          <button class="view-btn is-active" type="button" data-view="panorama"><i>01</i><span>全景</span></button>
+          <button class="view-btn" type="button" data-view="house"><i>02</i><span>木阁</span></button>
+          <button class="view-btn" type="button" data-view="tea"><i>03</i><span>茶亭</span></button>
+          <button class="view-btn" type="button" data-view="waterfall"><i>04</i><span>飞瀑</span></button>
+          <button class="view-btn" type="button" data-view="lantern"><i>05</i><span>灯龛</span></button>
+          <button class="view-btn" type="button" data-view="tree"><i>06</i><span>古木</span></button>
+        </nav>
+
+        <div class="time-panel glass" aria-label="昼夜光影">
+          <div class="time-head">
+            <span class="sun-moon" aria-hidden="true"><i></i></span>
+            <div>
+              <strong id="time-name">晨雾</strong>
+              <small id="time-en">MORNING MIST</small>
+            </div>
+          </div>
+          <div class="time-track-wrap">
+            <div class="time-track"><span id="time-fill"></span></div>
+            <div class="time-ticks" aria-hidden="true"><i></i><i></i><i></i></div>
+            <input id="time-range" type="range" min="0" max="1" step="0.001" value="0.06" aria-label="调整昼夜光影：晨雾、暮色、长夜" />
+          </div>
+          <div class="time-marks">
+            <button type="button" class="time-chip is-active" data-time="0">晨</button>
+            <button type="button" class="time-chip" data-time="0.5">暮</button>
+            <button type="button" class="time-chip" data-time="1">夜</button>
+          </div>
+        </div>
+      </footer>
+
+      <div class="side-caption" aria-hidden="true">
+        <span>SCROLLLESS · 360°</span>
+        <i></i>
+        <span>同人练习 / 2026</span>
+      </div>
+
+      <div id="loader" class="loader" role="status" aria-live="polite">
+        <div class="loader-inner">
+          <div class="loader-seal" aria-hidden="true"><span>栖</span></div>
+          <p class="loader-title">灵质凝形中</p>
+          <p class="loader-en">GATHERING SPIRIT</p>
+          <div class="loader-bar"><span id="loader-progress"></span></div>
+          <p class="loader-note" id="loader-note">一树 · 一阁 · 一灯 · 一世界</p>
+        </div>
+      </div>
+
+      <div id="fallback" class="fallback" hidden>
+        <div>
+          <span class="fallback-seal">灵</span>
+          <h2>此间灵质未能凝形</h2>
+          <p id="fallback-msg">当前浏览器未能启用 WebGL 2。请使用较新版本的 Chrome、Edge 或 Firefox，并开启硬件加速后重试。</p>
+        </div>
+      </div>
+
+      <noscript>请启用 JavaScript 以进入灵质空间。</noscript>
+    </div>
+
+  </body>
+</html>
