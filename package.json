@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "无限 · 灵质空间 — 一个以 Three.js 程序化建模的《罗小黑战记》同人立体浮岛",
+  "description": "无限 · 灵质空间 — 在火山引擎 GLB 模型上以 Three.js 打造的可交互《罗小黑战记》同人灵境",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 4173",
     "build": "vite build",

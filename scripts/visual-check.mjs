@@ -29,7 +29,7 @@ await page.waitForTimeout(1200);
 
 const state = await page.evaluate(() => {
   const r = window.__spiritRealm;
-  const canvas = document.querySelector('#realm-canvas');
+  const canvas = document.querySelector('#world');
   const visible = el => { const s = getComputedStyle(el); return s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.01; };
   return {
     ready: window.__spiritReady,

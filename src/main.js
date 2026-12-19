@@ -4,9 +4,9 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createMaterials } from './materials.js';
-import { createScenery } from './nature.js';
-import { createArchitecture } from './architecture.js';
+import { createDiorama, MODEL_URL } from './diorama.js';
 import { createSky } from './sky.js';
 import { createAudio } from './audio.js';
 import { clamp, lerp, smoothstep } from './utils.js';
@@ -21,59 +21,59 @@ const LORE = {
     no: '01',
     en: 'THE LISTENING PAVILION',
     title: '听松阁',
-    desc: '主阁背倚冷灰巨石，四坡攒尖的屋顶收于铜色宝顶，檐下斗拱层叠、飞檐高挑。正面左并排两扇木格窗，右为一扇双扇木门；阁下木桩交撑，推门沿九级木阶一路下行，正对半山亭与那片不设围栏的木平台。',
+    desc: '玄瓦歇山顶的主阁，背靠一块受灵质浸润的冷青巨石。青蓝瓦垄起伏如山脊，紫檀色门窗藏在檐下；木阶自门前折向平台，与茶亭、长桥相接。檐角的纸灯总在暮色里先亮，替晚归的飞鸟留一线门路。',
   },
   waterfall: {
     no: '02',
     en: 'THE FALLING STAR',
     title: '落星瀑',
-    desc: '活水自屋后冷灰巨石顶端的石臼涌出，越过灰岩，分成三缕银练倾落，碎成满潭星子。灵质空间的晨昏，便在这一落一涌之间缓缓更迭。',
+    desc: '灵泉从巨石肩头溢出，化作三缕银练，沿苔石落入脚下的碧水。这里没有源头，也不见归处；每一滴落下的水都折着一点星辉，把天光、云影与灯色一并带进浮岛的梦。',
   },
   lantern: {
     no: '03',
     en: 'THE EVERLIGHT',
     title: '长明灯',
-    desc: '灯不借火，明不假光。双层金檐如小塔般向水面张开，灯纸上的丹叶是无限的印记，也是此间不灭的一点心念。入夜后，它替远行的人守着归途。',
+    desc: '白玉灯身托着双层金檐，像一座缩小的塔。它不在屋中，也不为照路，只为替此间守着晨昏；当暮色褪尽，灯腹的暖光便与灵质微尘一起浮起，照亮游人未说完的心愿。',
   },
   tree: {
     no: '05',
     en: 'THE SPIRIT TREE',
     title: '栖灵木',
-    desc: '这株古木比木阁更早扎根，从屋后灰岩的肩头斜斜生出，树冠高出岩顶一头，把整座院落拢在树荫里。风过时万叶齐鸣，像是在回应无限的呼吸。',
+    desc: '栖灵木拔地而起，团簇的新叶层层叠叠，像把风揉成了青玉色的云。枝干从巨石背后斜伸出来，把整座主阁罩在浓荫里；几片叶子被灵质托着，从不急着落地。',
   },
   tea: {
     no: '04',
     en: 'THE HALFWAY PAVILION',
     title: '半山亭',
-    desc: '主阁正面的九级木阶一路向下，阶脚正对亭门。四根木柱撑起一顶加长的青瓦亭，檐下有茶案、旧帘与半盏清茶。亭前一段木阶自平台前缘向水面下行，通往前端的小木埠；亭旁的敞台不设围栏，山风从水面一直走到檐下。',
+    desc: '半山亭探身为方台，青瓦小亭只由四柱撑起，檐下足够两三人围案而坐。台上木阶一上一下，连起主阁与云水；这里四面无墙，晨雾、暮风和过路的鸟声都可以随意入座。',
   },
 };
 
 const HOTSPOT_ANCHORS = {
-  tree: new THREE.Vector3(-1.45, 11.1, -2.6),
-  waterfall: new THREE.Vector3(-4.06, 4.65, -1.5),
-  lantern: new THREE.Vector3(3.22, 3.12, 1.25),
-  tea: new THREE.Vector3(-0.2, 4.35, 3.4),
+  tree: new THREE.Vector3(0.05, 9.15, -0.72),
+  waterfall: new THREE.Vector3(-3.34, 4.25, -1.02),
+  lantern: new THREE.Vector3(1.92, 3.5, 1.55),
+  tea: new THREE.Vector3(-2.22, 3.38, 2.26),
 };
 
-// The panorama target deliberately sits left of the island so the composition
-// leaves a calm column for the title, mirroring the reference painting.
+// The panorama target deliberately sits left of the sculpture so the
+// composition leaves a calm column for the title, as in the reference painting.
 const DESKTOP_PRESETS = {
-  panorama: { pos: [-0.6, 7.8, 33.2], target: [-3.9, 5.2, 0.25], fov: 36 },
-  house: { pos: [-5.1, 14.4, 21.4], target: [-0.05, 2.78, 1.05], fov: 37 },
-  tea: { pos: [-5.8, 9.0, 17.6], target: [0.25, 2.32, 3.85], fov: 35 },
-  waterfall: { pos: [-10.6, 6.4, 13.0], target: [-3.8, 4.4, -0.8], fov: 35 },
-  lantern: { pos: [6.3, 3.85, 8.9], target: [2.25, 2.85, 1.05], fov: 34 },
-  tree: { pos: [5.2, 11.6, 21.0], target: [-0.45, 8.6, -1.6], fov: 36 },
+  panorama: { pos: [-1.2, 8.5, 25.2], target: [-3.0, 5.45, 0.2], fov: 36 },
+  house: { pos: [-7.0, 11.2, 21.2], target: [0.2, 5.65, 0.4], fov: 35 },
+  tea: { pos: [-9.9, 9.6, 21.0], target: [-0.9, 4.5, 0.8], fov: 35 },
+  waterfall: { pos: [-12.5, 7.6, 17.5], target: [-1.6, 5.0, -0.3], fov: 35 },
+  lantern: { pos: [7.8, 5.9, 15.7], target: [1.0, 4.3, 1.0], fov: 35 },
+  tree: { pos: [5.2, 11.4, 20.8], target: [0.0, 8.9, -0.4], fov: 35 },
 };
 
 const MOBILE_PRESETS = {
-  panorama: { pos: [0.4, 8.9, 54.2], target: [0.0, 5.55, 0.4], fov: 36 },
-  house: { pos: [8.4, 17.5, 43.0], target: [0.0, 3.3, 0.9], fov: 35 },
-  tea: { pos: [-14.8, 18.6, 53.6], target: [0.25, 0.55, 3.9], fov: 35 },
-  waterfall: { pos: [-11.4, 7.4, 20.5], target: [-3.8, 4.45, -0.65], fov: 35 },
-  lantern: { pos: [7.2, 4.9, 14.8], target: [2.25, 2.95, 1.05], fov: 34 },
-  tree: { pos: [6.4, 12.0, 30.5], target: [-0.45, 8.7, -1.65], fov: 36 },
+  panorama: { pos: [0.3, 9.2, 47.5], target: [-0.2, 5.3, 0.0], fov: 36 },
+  house: { pos: [9.6, 9.0, 40.5], target: [0.3, 2.4, 1.0], fov: 35 },
+  tea: { pos: [-5.8, 9.0, 39.5], target: [-0.4, 2.35, 1.0], fov: 35 },
+  waterfall: { pos: [-11.5, 8.1, 33.8], target: [-1.2, 2.5, 0.2], fov: 35 },
+  lantern: { pos: [8.5, 8.5, 36.5], target: [0.8, 2.5, 1.2], fov: 35 },
+  tree: { pos: [6.0, 9.6, 28.0], target: [0.0, 7.2, -0.6], fov: 36 },
 };
 
 // ---------------------------------------------------------------------------
@@ -407,6 +407,11 @@ async function boot() {
     const scene = new THREE.Scene();
     scene.name = 'infinite-spirit-realm';
     scene.fog = new THREE.FogExp2('#d7ebe6', 0.0058);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTexture;
+    scene.environmentIntensity = 0.9;
+    pmrem.dispose();
 
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 360);
     const controls = new OrbitControls(camera, canvas);
@@ -416,18 +421,18 @@ async function boot() {
     controls.zoomSpeed = 0.68;
     controls.panSpeed = 0.62;
     controls.screenSpacePanning = false;
-    controls.minDistance = 6.3;
-    controls.maxDistance = 58;
-    controls.minPolarAngle = 0.36;
-    controls.maxPolarAngle = 1.62;
+    controls.minDistance = 4.2;
+    controls.maxDistance = 64;
+    controls.minPolarAngle = 0.28;
+    controls.maxPolarAngle = 1.58;
     controls.autoRotateSpeed = 0.34;
-    controls.target.set(-3.9, 5.2, 0.25);
+    controls.target.set(-3.0, 5.4, 0.2);
 
     // --- lights -------------------------------------------------------------
-    const hemiLight = new THREE.HemisphereLight('#dceff0', '#829c7a', 1.15);
+    const hemiLight = new THREE.HemisphereLight('#dceff0', '#829c7a', 0.64);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight('#fff2d6', 3.4);
+    const keyLight = new THREE.DirectionalLight('#fff2d6', 1.75);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
     keyLight.shadow.camera.near = 1;
@@ -441,7 +446,7 @@ async function boot() {
     keyLight.target.position.set(-0.3, 3.6, 0.0);
     scene.add(keyLight, keyLight.target);
 
-    const fillLight = new THREE.DirectionalLight('#b3dbee', 0.8);
+    const fillLight = new THREE.DirectionalLight('#b3dbee', 0.46);
     fillLight.position.set(10, 7, 12);
     fillLight.target.position.set(0, 3.2, 0);
     scene.add(fillLight, fillLight.target);
@@ -450,19 +455,19 @@ async function boot() {
     setLoader(18, '一树 · 一阁 · 一灯 · 一世界');
     await nextFrame();
 
-    setLoader(32, '研墨敷彩，铺陈木石…');
+    setLoader(32, '研墨敷彩，铺开天光…');
     await nextFrame();
     const M = createMaterials();
 
-    setLoader(48, '叠石引泉，栽下栖灵木…');
+    setLoader(42, '读取灵质模型，唤醒山石草木…');
     await nextFrame();
-    const scenery = createScenery(scene, M);
+    const diorama = await createDiorama(scene, M, {
+      onProgress: (progress) => {
+        setLoader(42 + progress * 36, '读取灵质模型，唤醒山石草木…');
+      },
+    });
 
-    setLoader(67, '起阁悬灯，题写门楣…');
-    await nextFrame();
-    const architecture = createArchitecture(scene, M);
-
-    setLoader(82, '铺开云海与天光…');
+    setLoader(84, '铺开云海与天光…');
     await nextFrame();
     const sky = createSky(scene, M);
 
@@ -546,15 +551,6 @@ async function boot() {
     }
 
     // --- atmosphere application ---------------------------------------------
-    const emissiveMaterials = [
-      [M.lanternPaper, 0.62, 1.16],
-      [M.lanternSmall, 0.62, 1.2],
-      [M.shojiWarm, 0.5, 1.05],
-      [M.shojiSoft, 0.32, 0.74],
-      [M.shojiDim, 0.16, 0.56],
-      [M.stoneLampGlow, 0.45, 1.02],
-    ];
-
     function applyTime(t) {
       palette = samplePalette(t);
       sky.applyPalette(palette);
@@ -564,48 +560,22 @@ async function boot() {
 
       hemiLight.color.copy(palette.hemiSky);
       hemiLight.groundColor.copy(palette.hemiGround);
-      hemiLight.intensity = palette.hemiIntensity;
+      hemiLight.intensity = palette.hemiIntensity * 0.56;
 
       keyLight.color.copy(palette.keyColor);
-      keyLight.intensity = palette.keyIntensity;
+      keyLight.intensity = palette.keyIntensity * 0.56;
       keyLight.position.set(...palette.keyPos);
       fillLight.color.copy(palette.fillColor);
-      fillLight.intensity = palette.fillIntensity;
+      fillLight.intensity = palette.fillIntensity * 0.58;
       fillLight.position.set(...palette.fillPos);
 
       renderer.toneMappingExposure = palette.exposure;
-      bloomPass.strength = palette.bloomStrength;
-      bloomPass.threshold = palette.bloomThreshold;
+      bloomPass.strength = palette.bloomStrength * 0.54;
+      bloomPass.threshold = clamp(palette.bloomThreshold + 0.06, 0, 1);
       bloomPass.radius = palette.bloomRadius;
 
-      // pond + waterfall shaders
-      const wm = scenery.waterMaterial.uniforms;
-      wm.uDeep.value.copy(palette.waterDeep);
-      wm.uShallow.value.copy(palette.waterShallow);
-      wm.uFoam.value.copy(palette.waterFoam);
-      wm.uFogColor.value.copy(palette.fogColor);
-      wm.uFogDensity.value = palette.fogDensity * 0.68;
-      scenery.deepMat.color.copy(palette.waterDeep).lerp(palette.waterShallow, 0.2);
-      scenery.fallMaterial.uniforms.uWater.value.copy(palette.fallWater);
-      scenery.fallMaterial.uniforms.uFoam.value.copy(palette.fallFoam);
-      scenery.mistMaterial.color.copy(palette.mistTint);
-      scenery.fireflyMaterial.opacity = lerp(0.08, 0.95, palette.firefly);
-      scenery.spiritMaterial.opacity = lerp(0.18, 0.8, palette.spirit);
-
-      // lanterns, paper windows and halo sprites
-      for (const [mat, day, night] of emissiveMaterials) mat.emissiveIntensity = lerp(day, night, palette.lantern);
-      const lit = palette.lantern;
-      const dm = clamp(lit * 2, 0, 1);
-      const nm = clamp((lit - 0.5) * 2, 0, 1);
-      for (const g of architecture.lights.glows) {
-        g.material.opacity = lit < 0.5 ? lerp(g.day, g.dusk, dm) : lerp(g.dusk, g.night, nm);
-      }
-      for (const p of architecture.lights.points) {
-        p.light.intensity = p.base * lerp(0.11, 0.96, lit);
-      }
-      if (architecture.lights.plaqueMat) {
-        architecture.lights.plaqueMat.emissiveIntensity = lerp(0.06, 0.16, lit);
-      }
+      // the GLB sculpture: spirit fall, mist, night lanterns and drifting motes
+      diorama.applyPalette(palette);
 
       // keep the canvas backdrop in step for overscroll / slow frames
       app.dataset.phase = timeMeta(t).phase;
@@ -953,8 +923,7 @@ async function boot() {
       }
       camera.updateMatrixWorld();
 
-      scenery.update(elapsed, dt);
-      architecture.update(elapsed);
+      diorama.update(elapsed, dt);
       sky.update(elapsed, dt);
       audio.update(dt, palette.nightness);
 
@@ -986,8 +955,9 @@ async function boot() {
       bloomPass,
       controls,
       sky,
-      scenery,
-      architecture,
+      diorama,
+      envTexture,
+      modelUrl: MODEL_URL,
       materials: M,
       audio,
       state,
@@ -999,6 +969,18 @@ async function boot() {
       setTime,
       toggleTour,
       updateHotspots,
+      projectPoint(point) {
+        const rect = canvas.getBoundingClientRect();
+        const v = new THREE.Vector3(...point).project(camera);
+        return { x: (v.x * 0.5 + 0.5) * rect.width, y: (-v.y * 0.5 + 0.5) * rect.height, ndc: v.toArray() };
+      },
+      raycast(x, y) {
+        const rect = canvas.getBoundingClientRect();
+        tmpV.set((x / rect.width) * 2 - 1, -(y / rect.height) * 2 + 1, 0.5).unproject(camera);
+        const ray = new THREE.Raycaster(camera.position, tmpV.clone().sub(camera.position).normalize());
+        const hits = ray.intersectObject(diorama.model, true);
+        return hits.length ? { point: hits[0].point.toArray(), distance: hits[0].distance } : null;
+      },
       setTourEnabled(value) {
         state.tourEnabled = Boolean(value);
         controls.autoRotate = state.tourEnabled;
