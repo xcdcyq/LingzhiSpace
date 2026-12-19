@@ -46,7 +46,7 @@ for (const [name, width, height, dpr] of [['mobile', 390, 844, 2], ['tablet', 82
     await page.waitForTimeout(1900);
     await page.screenshot({ path: path.join(outDir, 'mobile-house.png') });
     console.log('mobile-house-open', await page.evaluate(() => ({
-      title: document.querySelector('.lore-title')?.textContent,
+      title: document.querySelector('#lore-title')?.textContent,
       dotsShown: [...document.querySelectorAll('.hotspot')].filter(e => { const s = getComputedStyle(e); return s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.01; }).length,
     })));
     await page.locator('.view-btn[data-view="waterfall"]').click();

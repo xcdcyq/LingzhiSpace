@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { TAU, mulberry32, clamp, lerp, createTaperedTube } from './utils.js';
 
-// The user-provided Volcengine GLB is the sculptural heart of the scene. Its
-// authored front faces +X, so the whole model is turned a quarter turn to face
-// the site camera (+Z) before it is centred over the cloud sea.
+// The user-provided GLB is kept as the sculptural blueprint, then re-painted
+// for the site (no source texture is shipped). Its authored front faces +X, so
+// the whole model is turned a quarter turn to face the site camera (+Z) before
+// it is centred over the cloud sea.
 export const MODEL_URL = `${import.meta.env.BASE_URL}models/spirit-realm.glb`;
 export const MODEL_HEIGHT = 11.2;
 export const MODEL_BASE_Y = 0.35;
@@ -100,10 +101,9 @@ export async function createDiorama(scene, M, options = {}) {
   model.updateMatrixWorld(true);
   group.add(model);
 
-  // Re-tune the single PBR atlas: its shipped metalness is very high and looks
-  // like wet plastic under a real-time environment. A satin, slightly warm
-  // finish keeps the indigo/teal/lime palette but lets it sit in the ink-wash
-  // world instead of fighting it.
+  // The rebuilt mesh carries its own painted atlas or vertex palette. A soft
+  // satin finish lets the indigo/teal/jade hues sit in the ink-wash world
+  // without looking like wet plastic.
   const materials = [];
   const seen = new Set();
   model.traverse((node) => {
@@ -115,10 +115,23 @@ export async function createDiorama(scene, M, options = {}) {
     for (const mat of list) {
       if (!mat || seen.has(mat)) continue;
       seen.add(mat);
-      mat.metalness = 0.3;
-      mat.roughness = 0.84;
-      mat.envMapIntensity = 0.5;
-      mat.color.set('#ebe5dd');
+      if (mat.name === 'Spirit_Repainted_Atlas') {
+        mat.metalness = 0.28;
+        mat.roughness = 0.84;
+        mat.envMapIntensity = 0.52;
+        mat.color.set('#ebe5dd');
+      } else if (mat.map) {
+        mat.metalness = 0.3;
+        mat.roughness = 0.84;
+        mat.envMapIntensity = 0.5;
+        mat.color.set('#ebe5dd');
+      } else {
+        // vertex-colour painted mesh
+        mat.metalness = 0.05;
+        mat.roughness = 0.8;
+        mat.envMapIntensity = 0.44;
+        mat.color.set('#ffffff');
+      }
       mat.side = THREE.DoubleSide;
       if (mat.map) {
         mat.map.anisotropy = 8;
@@ -128,6 +141,18 @@ export async function createDiorama(scene, M, options = {}) {
       materials.push(mat);
     }
   });
+
+  // The scan's lollipop figure used to cover this spot on the main deck. Its
+  // islands are removed; this little inlaid disc closes the remaining seam.
+  const deckInlay = new THREE.Mesh(
+    new THREE.CircleGeometry(0.148, 28),
+    new THREE.MeshStandardMaterial({ color: '#b9a26d', roughness: 0.88, metalness: 0.0 }),
+  );
+  deckInlay.name = 'deck-repaint-inlay';
+  deckInlay.rotation.x = -Math.PI / 2;
+  deckInlay.position.set(0.565, 1.482, 1.94);
+  deckInlay.receiveShadow = true;
+  group.add(deckInlay);
 
   const bounds = new THREE.Box3().setFromObject(model);
   const size = bounds.getSize(new THREE.Vector3());
